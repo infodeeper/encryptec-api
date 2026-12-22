@@ -34,7 +34,7 @@ test("browser roles cannot write roles or subscription entitlements", () => {
 
 test("new and pre-existing auth users receive only the ordinary user role", () => {
   assert.match(migration, /VALUES \(NEW\.id, 'user'::public\.app_role\)/);
-  assert.match(migration, /SELECT u\.id, 'user'::public\.app_role FROM auth\.users AS u/);
+  assert.match(migration, /SELECT u\.id,\s*'user'::public\.app_role\s*FROM auth\.users AS u/);
   assert.doesNotMatch(migration, /INSERT INTO public\.user_roles[^;]+['"]admin['"]/is);
 });
 
