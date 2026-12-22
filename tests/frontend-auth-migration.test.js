@@ -13,7 +13,7 @@ test("frontend compatibility migration creates the exact auth and entitlement ob
     "CREATE TABLE IF NOT EXISTS public.user_roles",
     "CREATE TABLE IF NOT EXISTS public.subscriptions",
     "CREATE TYPE public.app_role AS ENUM",
-    "FUNCTION public.has_role(_user_id uuid, _role public.app_role)",
+    "FUNCTION private.has_role(_user_id uuid, _role public.app_role)",
     "FUNCTION public.encryptec_handle_new_user()",
   ]) {
     assert.ok(migration.includes(object), `Missing migration object: ${object}`);
@@ -22,8 +22,8 @@ test("frontend compatibility migration creates the exact auth and entitlement ob
 
 test("security-definer functions use an empty search_path", () => {
   assert.equal((migration.match(/SECURITY DEFINER\nSET search_path = ''/g) ?? []).length, 2);
-  assert.match(migration, /REVOKE ALL ON FUNCTION public\.has_role\(uuid, public\.app_role\) FROM PUBLIC, anon/);
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.has_role\(uuid, public\.app_role\) TO authenticated, service_role/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION private\.has_role\(uuid, public\.app_role\) FROM PUBLIC, anon/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION private\.has_role\(uuid, public\.app_role\) TO authenticated, service_role/);
 });
 
 test("browser roles cannot write roles or subscription entitlements", () => {
