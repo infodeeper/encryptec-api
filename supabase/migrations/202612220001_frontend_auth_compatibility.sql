@@ -76,7 +76,11 @@ CREATE INDEX IF NOT EXISTS subscriptions_user_updated_at_idx
 COMMENT ON TABLE public.subscriptions IS
   'Frontend entitlement read model. Backend-only writes; customer_subscriptions remains the canonical crypto billing record.';
 
-CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role public.app_role)
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon;
+GRANT USAGE ON SCHEMA private TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION private.has_role(_user_id uuid, _role public.app_role)
 RETURNS boolean
 LANGUAGE sql
 STABLE
@@ -207,7 +211,7 @@ CREATE POLICY "Users and admins can view subscriptions"
   ON public.subscriptions FOR SELECT TO authenticated
   USING (
     user_id = (SELECT auth.uid())
-    OR public.has_role((SELECT auth.uid()), 'admin'::public.app_role)
+    OR private.has_role((SELECT auth.uid()), 'admin'::public.app_role)
   );
 
 REVOKE ALL ON public.profiles, public.user_roles, public.subscriptions
@@ -221,8 +225,8 @@ GRANT SELECT ON public.user_roles, public.subscriptions TO authenticated;
 
 GRANT ALL ON public.profiles, public.user_roles, public.subscriptions TO service_role;
 
-REVOKE ALL ON FUNCTION public.has_role(uuid, public.app_role) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION private.has_role(uuid, public.app_role) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.has_role(uuid, public.app_role) TO authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.encryptec_handle_new_user() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.encryptec_set_updated_at() FROM PUBLIC, anon, authenticated;
