@@ -44,7 +44,7 @@ test("derivation allocator calls the transactional RPC and returns an integer", 
   });
 
   assert.equal(index, 17);
-  assert.equal(request.url, "https://example.supabase.co/rest/v1/rpc/reserve_derivation_index");
+  assert.equal(String(request.url), "https://example.supabase.co/rest/v1/rpc/reserve_derivation_index");
   assert.equal(request.init.method, "POST");
   assert.deepEqual(JSON.parse(request.init.body), { p_family: "evm" });
   assert.equal(request.init.headers.apikey, "secret");
