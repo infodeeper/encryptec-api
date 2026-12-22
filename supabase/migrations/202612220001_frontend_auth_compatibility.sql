@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
   provider text NOT NULL DEFAULT 'crypto'
     CHECK (provider IN ('none', 'crypto', 'payproglobal', 'hosted')),
   provider_customer_id text,
-  provider_subscription_id text UNIQUE,
+  provider_subscription_id text,
   plan text NOT NULL DEFAULT 'free'
     CHECK (plan IN ('free', 'professional', 'business')),
   status text NOT NULL DEFAULT 'inactive'
@@ -65,6 +65,10 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS subscriptions_provider_subscription_uidx
+  ON public.subscriptions (provider, provider_subscription_id)
+  WHERE provider_subscription_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS subscriptions_user_updated_at_idx
   ON public.subscriptions (user_id, updated_at DESC);
@@ -120,6 +124,21 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+-- Bring any target-project auth users created before this migration into the
+-- profile/role model. This never promotes an account to admin.
+INSERT INTO public.profiles (id, full_name, avatar_url)
+SELECT
+  u.id,
+  COALESCE(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name'),
+  COALESCE(u.raw_user_meta_data ->> 'avatar_url', u.raw_user_meta_data ->> 'picture')
+FROM auth.users AS u
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.user_roles (user_id, role)
+SELECT u.id, 'user'::public.app_role
+FROM auth.users AS u
+ON CONFLICT (user_id, role) DO NOTHING;
 
 DO $$
 BEGIN
