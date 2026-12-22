@@ -6,12 +6,14 @@ on:
       - main
       - feat/stablecoin-monthly-invoices
       - feat/turnkey-company-wallets
+      - feat/supabase-billing-foundation
   push:
     branches:
       - main
       - feat/stablecoin-monthly-invoices
       - feat/turnkey-company-wallets
       - feat/supabase-billing-foundation
+      - feat/frontend-supabase-auth-compatibility
 
 jobs:
   test:
